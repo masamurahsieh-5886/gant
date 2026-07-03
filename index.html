@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>企業級高階專案甘特圖系統 Pro</title>
+    <style>
+        :root {
+            --bg-main: #f4f6f9;
+            --panel-bg: #ffffff;
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --text-main: #1f2937;
+            --text-muted: #4b5563;
+            --border: #e5e7eb;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            margin: 0;
+            padding: 24px;
+        }
+
+        .container {
+            max-width: 1500px;
+            margin: 0 auto;
+        }
+
+        /* 標題與頂部列 */
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        h1 { margin: 0; font-size: 28px; color: #111827; font-weight: 700; }
+
+        /* 儀表板 KPI 看板 */
+        .kpi-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .kpi-card {
+            background: var(--panel-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+        }
+        .kpi-title { font-size: 14px; color: var(--text-muted); font-weight: 500; }
+        .kpi-value { font-size: 24px; font-weight: 700; margin-top: 8px; color: #111827; }
+
+        /* 控制工具列 (篩選、匯出) */
+        .toolbar {
+            background: var(--panel-bg);
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .filter-group { display: flex; gap: 12px; align-items: center; }
+
+        /* 表單與輸入元件 */
+        input, select, button {
+            padding: 8px 14px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s;
+        }
+        input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+        
+        .btn { cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-primary { background: var(--primary); color: white; border: none; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-outline { background: white; color: var(--text-muted); }
+        .btn-outline:hover { background: #f9fafb; border-color: #d1d5db; }
+        .btn-danger { background: #fee2e2; color: var(--danger); border: none; }
+        .btn-danger:hover { background: #fca5a5; }
+
+        /* 主面板布局 */
+        .main-panel {
+            background: var(--panel-bg);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+
+        /* 表格與甘特圖 */
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; min-width: 1100px; }
+        th { background: #f9fafb; padding: 14px 16px; font-weight: 600; color: var(--text-muted); border-bottom: 1px solid var(--border); font-size: 13px; }
+        td { padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 14px; vertical-align: middle; }
+        
+        /* 狀態標籤 */
+        .badge { padding: 4px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600; }
+        .badge-planning { background: #fef3c7; color: #92400e; }
+        .badge-progress { background: #dbeafe; color: #1e40af; }
+        .badge-done { background: #d1fae5; color: #065f46; }
+
+        /* 高階動態甘特圖時間軸 */
+        .gantt-cell { width: 320px; position: relative; background: #fafafa; padding: 0 !important; }
+        .gantt-grid { position: absolute; top:0; left:0; right:0; bottom:0; display: flex; pointer-events: none; }
+        .gantt-grid-col { flex: 1; border-right: 1px solid #f0f0f0; }
+        .gantt-grid-col:last-child { border-right: none; }
+        
+        .gantt-track { position: relative; height: 40px; width: 100%; display: flex; align-items: center; }
+        .gantt-bar-pro {
+            position: absolute;
+            height: 24px;
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            box-shadow: 0 2px 4px rgba(79, 70, 229, 0.2);
+            transition: all 0.3s ease;
+            overflow: hidden;
+            color: white;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        .gantt-progress-internal {
+            position: absolute; left: 0; top: 0; bottom: 0;
+            background: rgba(16, 185, 129, 0.8);
+            z-index: 1;
+        }
+        .gantt-text { position: relative; z-index: 2; padding-left: 8px; text-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+
+        /* 行內快速編輯樣式 */
+        .editable-input { width: 90%; padding: 4px 8px; border: 1px solid var(--primary); border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-bar">
+        <h1>🏭 現場設備維修排程與計畫系統 <span style="font-size: 16px; color: var(--primary); background: #eef2ff; padding: 4px 12px; border-radius: 20px; margin-left: 10px;">企業 Pro 版</span></h1>
+        <button class="btn btn-outline" id="exportBtn">📥 匯出 CSV 報表</button>
+    </div>
+
+    <div class="kpi-container">
+        <div class="kpi-card">
+            <div class="kpi-title">總規劃任務</div>
+            <div class="kpi-value" id="kpiTotal">0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title">已完成任務</div>
+            <div class="kpi-value" id="kpiDone" style="color: var(--success);">0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title">專案整體總進度</div>
+            <div class="kpi-value" id="kpiProgress" style="color: var(--primary);">0%</div>
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <div class="filter-group">
+            <label style="font-weight: 600; font-size: 14px;">狀態篩選：</label>
+            <select id="statusFilter">
+                <option value="all">顯示全部任務</option>
+                <option value="planning">規劃中</option>
+                <option value="progress">執行中</option>
+                <option value="done">已完成</option>
+            </select>
+        </div>
+        <div class="hint-text" style="font-size: 13px; color: var(--text-muted);">💡 提示：點擊列表中的任何欄位（如進度、負責人）即可**直接線上修改**。</div>
+    </div>
+
+    <div class="main-panel">
+        <div class="table-wrapper">
+            <table id="mainGanttTable">
+                <thead>
+                    <tr>
+                        <th>設備名稱</th>
+                        <th>維修任務內容</th>
+                        <th>負責人</th>
+                        <th>起始日期</th>
+                        <th>工期 (天)</th>
+                        <th style="width: 100px;">進度</th>
+                        <th>狀態</th>
+                        <th style="width: 320px;">
+                            <div style="text-align: center; margin-bottom: 4px;">4週時程圖 (今日起算)</div>
+                            <div style="display: flex; font-size: 11px; text-align: center; color: var(--text-muted);">
+                                <div style="flex:1;">W1</div><div style="flex:1;">W2</div><div style="flex:1;">W3</div><div style="flex:1;">W4</div>
+                            </div>
+                        </th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="ganttRows">
+                    </tbody>
+                <tfoot>
+                    <tr style="background: #f9fafb;">
+                        <td><input type="text" id="newFormName" placeholder="新設備名稱..." style="width:90%"></td>
+                        <td><input type="text" id="newFormTask" placeholder="保養任務內容..." style="width:90%"></td>
+                        <td><input type="text" id="newFormOwner" placeholder="負責人..." style="width:90%"></td>
+                        <td><input type="date" id="newFormStart" style="width:90%"></td>
+                        <td><input type="number" id="newFormDuration" value="3" min="1" style="width:80%"></td>
+                        <td><input type="number" id="newFormProgress" value="0" min="0" max="100" style="width:80%"></td>
+                        <td>-</td>
+                        <td class="gantt-cell"></td>
+                        <td><button class="btn btn-primary" id="rowAddBtn">快速新增</button></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 預設資料
+    const storageKey = 'maint_gantt_pro_data';
+    const todayStr = new Date().toISOString().split('T')[0];
+    
+    function getOffsetDate(days) {
+        const d = new Date(); d.setDate(d.getDate() + days);
+        return d.toISOString().split('T')[0];
+    }
+
+    const defaultDataset = [
+        { id: 101, name: "CNC銑床 A機", task: "主軸精密校正與軸承更換", start: getOffsetDate(0), duration: 5, owner: "王大明 (組長)", progress: 100 },
+        { id: 102, name: "鍋爐系統 B區", task: "年度安全閥檢驗與管路除垢", start: getOffsetDate(2), duration: 8, owner: "外包-鼎盛工程", progress: 40 },
+        { id: 103, name: "產線中央空調", task: "冷凝器清洗與冷媒壓力測試", start: getOffsetDate(9), duration: 4, owner: "李小華", progress: 0 },
+        { id: 104, name: "射出成型機 05號", task: "液壓油更換與油封全面更新", start: getOffsetDate(14), duration: 6, owner: "張技術員", progress: 0 }
+    ];
+
+    let items = JSON.parse(localStorage.getItem(storageKey)) || defaultDataset;
+    document.getElementById('newFormStart').value = todayStr;
+
+    // 核心渲染工程
+    function render() {
+        const tbody = document.getElementById('ganttRows');
+        const currentFilter = document.getElementById('statusFilter').value;
+        tbody.innerHTML = '';
+
+        let totalProgressSum = 0;
+        let doneCount = 0;
+        let visibleCount = 0;
+
+        const timelineStart = new Date();
+        timelineStart.setHours(0,0,0,0);
+
+        items.forEach(item => {
+            // 計算狀態
+            let statusKey = 'planning';
+            let statusText = '規劃中';
+            if (item.progress > 0 && item.progress < 100) { statusKey = 'progress'; statusText = '執行中'; }
+            else if (item.progress == 100) { statusKey = 'done'; statusText = '已完成'; doneCount++; }
+            
+            totalProgressSum += parseInt(item.progress);
+
+            // 篩選過濾
+            if (currentFilter !== 'all' && currentFilter !== statusKey) return;
+            visibleCount++;
+
+            // 甘特圖高階像素/百分比計算 (展示28天)
+            const msPerDay = 24 * 60 * 60 * 1000;
+            const startD = new Date(item.start);
+            const startDiff = Math.round((startD - timelineStart) / msPerDay);
+            const duration = parseInt(item.duration);
+
+            let leftPct = (startDiff / 28) * 100;
+            let widthPct = (duration / 28) * 100;
+
+            if (leftPct < 0) { widthPct += leftPct; leftPct = 0; }
+            if (leftPct > 100) { leftPct = 100; widthPct = 0; }
+            if (leftPct + widthPct > 100) widthPct = 100 - leftPct;
+
+            // 建立行
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="editable" data-id="${item.id}" data-field="name">${escape(item.name)}</td>
+                <td class="editable" data-id="${item.id}" data-field="task">${escape(item.task)}</td>
+                <td class="editable" data-id="${item.id}" data-field="owner">${escape(item.owner)}</td>
+                <td class="editable" data-id="${item.id}" data-field="start" data-type="date">${item.start}</td>
+                <td class="editable" data-id="${item.id}" data-field="duration" data-type="number">${item.duration}</td>
+                <td class="editable" data-id="${item.id}" data-field="progress" data-type="number" style="font-weight:600;">${item.progress}%</td>
+                <td><span class="badge badge-${statusKey}">${statusText}</span></td>
+                <td class="gantt-cell">
+                    <div class="gantt-grid">
+                        <div class="gantt-grid-col"></div><div class="gantt-grid-col"></div><div class="gantt-grid-col"></div><div class="gantt-grid-col"></div>
+                    </div>
+                    ${widthPct > 0 ? `
+                        <div class="gantt-bar-pro" style="left:${leftPct}%; width:${widthPct}%;">
+                            <div class="gantt-progress-internal" style="width:${item.progress}%;"></div>
+                            <span class="gantt-text">${duration}天</span>
+                        </div>
+                    ` : `<span style="font-size:11px;color:#bbb;padding-left:10px;">非本月範圍</span>`}
+                </td>
+                <td><button class="btn btn-danger" onclick="removeItem(${item.id})">移除</button></td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        // 升級更新上方的 KPI 看板
+        document.getElementById('kpiTotal').innerText = items.length;
+        document.getElementById('kpiDone').innerText = doneCount;
+        document.getElementById('kpiProgress').innerText = items.length ? Math.round(totalProgressSum / items.length) + '%' : '0%';
+    }
+
+    // 快速行內點擊點擊編輯功能 (商業精隨)
+    document.getElementById('ganttRows').addEventListener('click', function(e) {
+        const cell = e.target.closest('.editable');
+        if (!cell || cell.querySelector('input')) return;
+
+        const id = cell.dataset.id;
+        const field = cell.dataset.field;
+        const type = cell.dataset.type || 'text';
+        const currentVal = cell.innerText.replace('%', '');
+
+        const input = document.createElement('input');
+        input.type = type;
+        input.value = currentVal;
+        input.className = 'editable-input';
+        
+        cell.innerHTML = '';
+        cell.appendChild(input);
+        input.focus();
+
+        function saveValue() {
+            let newVal = input.value.trim();
+            if(type === 'number') newVal = Math.max(0, parseInt(newVal) || 0);
+            if(field === 'progress') newVal = Math.min(100, newVal);
+
+            const targetItem = items.find(i => i.id == id);
+            if(targetItem) {
+                targetItem[field] = newVal;
+                localStorage.setItem(storageKey, JSON.stringify(items));
+            }
+            render();
+        }
+
+        input.addEventListener('blur', saveValue);
+        input.addEventListener('keydown', (e) => { if(e.key === 'Enter') saveValue(); });
+    });
+
+    // 表尾快速新增
+    document.getElementById('rowAddBtn').addEventListener('click', () => {
+        const name = document.getElementById('newFormName').value.trim();
+        const task = document.getElementById('newFormTask').value.trim();
+        const owner = document.getElementById('newFormOwner').value.trim();
+        const start = document.getElementById('newFormStart').value;
+        const duration = parseInt(document.getElementById('newFormDuration').value) || 1;
+        const progress = parseInt(document.getElementById('newFormProgress').value) || 0;
+
+        if(!name || !task) { alert('請填寫設備名稱與任務內容！'); return; }
+
+        items.push({ id: Date.now(), name, task, owner, start, duration, progress });
+        localStorage.setItem(storageKey, JSON.stringify(items));
+        render();
+
+        // 重設欄位
+        document.getElementById('newFormName').value = '';
+        document.getElementById('newFormTask').value = '';
+        document.getElementById('newFormOwner').value = '';
+    });
+
+    // 移除任務
+    window.removeItem = function(id) {
+        if(confirm('確認移除此排程？')) {
+            items = items.filter(i => i.id !== id);
+            localStorage.setItem(storageKey, JSON.stringify(items));
+            render();
+        }
+    }
+
+    // 篩選器連動
+    document.getElementById('statusFilter').addEventListener('change', render);
+
+    // 匯出報表功能 (CSV 格式)
+    document.getElementById('exportBtn').addEventListener('click', () => {
+        let csvContent = "\uFEFF設備名稱,維修任務,負責人,開始日期,工期(天),進度(%)\n";
+        items.forEach(i => {
+            csvContent += `"${i.name}","${i.task}","${i.owner}","${i.start}",${i.duration},${i.progress}\n`;
+        });
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `維修排程計畫表_${new Date().toISOString().split('T')[0]}.csv`;
+        link.click();
+    });
+
+    function escape(str) {
+        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    // 初始化執行
+    render();
+</script>
+
+</body>
+</html>
